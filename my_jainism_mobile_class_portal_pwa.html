@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#134E4A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MY JAINISM — Mobile Class Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #134E4A;
+      --primary-dark: #0D3B38;
+      --accent: #D97706;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #F1F5F9;
+      color: #0F172A;
+      padding-bottom: 84px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Custom smooth animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out; }
+
+    /* Bottom nav safe area */
+    .bottom-nav {
+      padding-bottom: env(safe-area-inset-bottom, 6px);
+    }
+
+    /* Custom scroll styling for grading table */
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background: #fff;
+    }
+    th.sticky-col {
+      background: #F8FAFC;
+      z-index: 20;
+    }
+
+    /* Print styles for Report Cards */
+    @media print {
+      header, .bottom-nav, .no-print, #toastContainer, .modal-backdrop { display: none !important; }
+      body { background: #fff !important; padding-bottom: 0 !important; }
+      main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      .print-card { break-inside: avoid; border: 1px solid #CBD5E1 !important; margin-bottom: 12px !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Sticky Mobile-First Header -->
+  <header class="bg-gradient-to-br from-[#134E4A] to-[#0D3B38] text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-5xl mx-auto px-3.5 pt-3 pb-2.5">
+      <!-- Brand Row -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-900 font-extrabold text-base flex items-center justify-center shadow-sm shrink-0 border border-amber-300/60">
+            MJ
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-extrabold tracking-tight leading-tight truncate">MY JAINISM</h1>
+            <p id="sessionSubtitle" class="text-[11px] text-emerald-200 font-medium truncate">Logged in: ADMIN • All Classes</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="sheetSyncBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/15 text-teal-100 border border-white/20">
+            Sheets: Not Linked
+          </span>
+          <select id="roleAccountSelect" onchange="switchRoleAccount(this.value)"
+            class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold rounded-xl px-2.5 py-2 border border-white/25 focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer max-w-[130px] sm:max-w-[180px]">
+          </select>
+        </div>
+      </div>
+
+      <!-- Sync badge on mobile -->
+      <div class="sm:hidden mt-2 flex items-center justify-between gap-2">
+        <span id="sheetSyncBadgeMobile" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-teal-100 border border-white/20">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Sheets: Not Linked
+        </span>
+        <button type="button" onclick="exportClassCSV()" class="text-[10px] font-extrabold bg-amber-500 text-slate-900 px-2.5 py-1 rounded-lg shadow-sm active:scale-95 transition">
+          Export CSV
+        </button>
+      </div>
+
+      <!-- Date & Active Class Filter Row -->
+      <div class="grid grid-cols-2 gap-2.5 mt-2.5">
+        <div class="bg-white/10 rounded-xl px-2.5 py-1.5 border border-white/15">
+          <label for="sundayDate" class="block text-[9px] font-extrabold uppercase tracking-wider text-teal-200">Sunday Date</label>
+          <input type="date" id="sundayDate" onchange="renderAll()"
+            class="w-full bg-transparent text-white text-xs font-bold focus:outline-none mt-0.5 [color-scheme:dark]" />
+        </div>
+        <div class="bg-white/10 rounded-xl px-2.5 py-1.5 border border-white/15">
+          <label for="activeClassSelect" class="block text-[9px] font-extrabold uppercase tracking-wider text-teal-200">Active Class</label>
+          <select id="activeClassSelect" onchange="selectClass(this.value)"
+            class="w-full bg-transparent text-white text-xs font-bold focus:outline-none mt-0.5 cursor-pointer">
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrollable Class Pill Bar -->
+    <div class="bg-black/20 px-3.5 py-2 overflow-x-auto no-scrollbar">
+      <div id="classPillBar" class="flex items-center gap-1.5 max-w-5xl mx-auto"></div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-4 pt-3">
+
+    <!-- Lock / Unlock Banner -->
+    <div id="lockBanner" class="no-print rounded-2xl p-3 mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border shadow-sm transition-colors">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="lockIcon" class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"></span>
+        <span id="lockStatusText" class="text-xs font-bold leading-snug">Class Marks Status: UNLOCKED</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="btnBannerLock" onclick="handleLockButton()"
+          class="flex-1 sm:flex-none px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-900 shadow-sm active:scale-95 transition">
+          Lock Class Marks
+        </button>
+        <button type="button" id="btnUnlockAdmin" onclick="openAdminUnlockModal()"
+          class="hidden flex-1 sm:flex-none px-3 py-1.5 rounded-xl text-xs font-extrabold bg-red-600 hover:bg-red-700 text-white shadow-sm active:scale-95 transition">
+          Admin Unlock
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 1: LIVE ATTENDANCE -->
+    <section id="tab-attendance" class="animate-fade-in">
+      <!-- Action Header -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 id="attendanceTitle" class="text-base font-extrabold text-slate-900">Class Attendance</h2>
+          <p id="attendanceSub" class="text-[11px] text-slate-500 font-medium">Tap a student name to view &amp; edit details</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" data-lockable onclick="markAll('P')"
+            class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold shadow-sm active:scale-95 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            All Present
+          </button>
+          <button type="button" data-lockable onclick="openAddStudentModal()"
+            class="px-3 py-2 rounded-xl bg-[#134E4A] hover:bg-[#0D3B38] disabled:opacity-50 text-white text-xs font-extrabold shadow-sm active:scale-95 transition">
+            + Add Student
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Stat Boxes Grid -->
+      <div class="grid grid-cols-3 sm:grid-cols-5 gap-2 mb-3">
+        <div class="bg-white rounded-2xl p-2.5 text-center border border-slate-200 shadow-sm">
+          <strong id="statTotal" class="block text-lg font-extrabold text-slate-900 leading-tight">0</strong>
+          <span class="text-[10px] font-bold text-slate-500 uppercase">Total</span>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl p-2.5 text-center border border-emerald-200 shadow-sm">
+          <strong id="statPresent" class="block text-lg font-extrabold text-emerald-700 leading-tight">0</strong>
+          <span class="text-[10px] font-bold text-emerald-700 uppercase">Present</span>
+        </div>
+        <div class="bg-red-50 rounded-2xl p-2.5 text-center border border-red-200 shadow-sm">
+          <strong id="statAbsent" class="block text-lg font-extrabold text-red-700 leading-tight">0</strong>
+          <span class="text-[10px] font-bold text-red-700 uppercase">Absent</span>
+        </div>
+        <div class="bg-slate-50 rounded-2xl p-2.5 text-center border border-slate-200 shadow-sm">
+          <strong id="statUnmarked" class="block text-lg font-extrabold text-slate-600 leading-tight">0</strong>
+          <span class="text-[10px] font-bold text-slate-500 uppercase">Unmarked</span>
+        </div>
+        <div class="col-span-2 sm:col-span-1 bg-amber-50 rounded-2xl p-2.5 text-center border border-amber-200 shadow-sm">
+          <strong id="statRate" class="block text-lg font-extrabold text-amber-700 leading-tight">0%</strong>
+          <span class="text-[10px] font-bold text-amber-700 uppercase">Rate %</span>
+        </div>
+      </div>
+
+      <!-- Present Students Summary Box -->
+      <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 mb-3">
+        <div class="flex items-center gap-1.5 mb-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wide text-emerald-800">Present Students Summary</h3>
+        </div>
+        <p id="presentSummaryText" class="text-xs font-semibold text-emerald-900 leading-relaxed">No students marked present yet.</p>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="relative mb-3">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/></svg>
+        <input type="text" id="studentSearch" oninput="renderAttendance()"
+          placeholder="Search roll number, student name, or parent contact..."
+          class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#134E4A]/30 focus:border-[#134E4A] shadow-sm" />
+      </div>
+
+      <!-- Touch-friendly Student Cards Grid -->
+      <div id="studentGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+    </section>
+
+    <!-- TAB 2: WORKSHEETS & POINTS GRADING -->
+    <section id="tab-grading" class="hidden animate-fade-in"></section>
+
+    <!-- TAB 3: PARENT WHATSAPP & FEES (Admin Only) -->
+    <section id="tab-whatsapp" class="hidden animate-fade-in"></section>
+
+    <!-- TAB 4: REPORT CARDS & AWARDS -->
+    <section id="tab-awards" class="hidden animate-fade-in"></section>
+
+    <!-- TAB 5: SYNC & ROSTER (Admin Only) -->
+    <section id="tab-periods" class="hidden animate-fade-in"></section>
+  </main>
+
+  <!-- Fixed Sticky Bottom Navigation Bar -->
+  <nav class="bottom-nav fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] z-50 no-print">
+    <div class="max-w-5xl mx-auto flex items-center justify-around px-1 pt-1.5 pb-1">
+      <button type="button" class="nav-tab-btn flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl transition" data-tab="attendance" onclick="switchTab('attendance')">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        <span class="text-[10px] font-bold">Attendance</span>
+      </button>
+      <button type="button" class="nav-tab-btn flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl transition" data-tab="grading" onclick="switchTab('grading')">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span class="text-[10px] font-bold">Grading</span>
+      </button>
+      <button type="button" id="navTabWhatsapp" class="nav-tab-btn flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl transition" data-tab="whatsapp" onclick="switchTab('whatsapp')">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+        <span class="text-[10px] font-bold">WhatsApp</span>
+      </button>
+      <button type="button" class="nav-tab-btn flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl transition" data-tab="awards" onclick="switchTab('awards')">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+        <span class="text-[10px] font-bold">Awards</span>
+      </button>
+      <button type="button" id="navTabPeriods" class="nav-tab-btn flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl transition" data-tab="periods" onclick="switchTab('periods')">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        <span class="text-[10px] font-bold">Sync</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODALS -->
+  <!-- Student Detail & Edit Modal -->
+  <div id="studentDetailModal" class="modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4 z-[100]">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-3">
+        <h3 id="detailStudentName" class="text-base font-extrabold text-slate-900 truncate">Student Details</h3>
+        <button type="button" onclick="closeModal('studentDetailModal')" class="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Close</button>
+      </div>
+      <div id="detailStudentMeta" class="text-[11px] font-medium text-slate-500 bg-slate-50 p-2.5 rounded-xl mb-3"></div>
+      <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+        <div>
+          <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Sr No *</label>
+          <input type="text" id="detailSrNo" data-lockable class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Roll No *</label>
+          <input type="text" id="detailRoll" data-lockable class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" />
+        </div>
+      </div>
+      <div class="mb-2.5">
+        <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Class Name</label>
+        <input type="text" id="detailClass" readonly class="w-full px-3 py-2 border border-slate-200 bg-slate-50 rounded-xl text-xs font-bold text-slate-600" />
+      </div>
+      <div class="mb-2.5">
+        <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Student Name *</label>
+        <input type="text" id="detailNameInput" data-lockable class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+        <div>
+          <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Parent Name *</label>
+          <input type="text" id="detailParentName" data-lockable class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Surname *</label>
+          <input type="text" id="detailSurname" data-lockable class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+        <div>
+          <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Mobile No *</label>
+          <input type="text" id="detailMobile" data-lockable class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">WhatsApp No *</label>
+          <input type="text" id="detailWhatsapp" data-lockable class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" />
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Remarks / Notes</label>
+        <textarea id="detailNotes" rows="2" data-lockable class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold"></textarea>
+      </div>
+      <div class="mb-4">
+        <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Attendance History</label>
+        <div id="detailHistory" class="text-[11px] font-medium text-slate-600 bg-slate-50 p-2.5 rounded-xl"></div>
+      </div>
+      <button type="button" data-lockable onclick="saveStudentDetails()" class="w-full py-3 rounded-2xl bg-[#134E4A] hover:bg-[#0D3B38] disabled:opacity-50 text-white text-sm font-extrabold shadow-md">
+        Save Student Details
+      </button>
+    </div>
+  </div>
+
+  <!-- Add Student Modal -->
+  <div id="addStudentModal" class="modal-backdrop fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4 z-[100]">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-3">
+        <h3 class="text-base font-extrabold text-slate-900">Add Student</h3>
+        <button type="button" onclick="closeModal('addStudentModal')" class="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Close</button>
+      </div>
+      <div id="addStudentError" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold p-2.5 rounded-xl mb-3"></div>
+      <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+        <div><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Sr No *</label><input type="text" id="newSrNo" placeholder="e.g. 37" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+        <div><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Roll No *</label><input type="text" id="newRoll" placeholder="e.g. 35" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+      </div>
+      <div class="mb-2.5"><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Class Name *</label><select id="newClass" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white"></select></div>
+      <div class="mb-2.5"><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Student Name *</label><input type="text" id="newName" placeholder="e.g. Aarav" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+      <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+        <div><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Parent Name *</label><input type="text" id="newParentName" placeholder="e.g. Rajeshbhai" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+        <div><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Surname *</label><input type="text" id="newSurname" placeholder="e.g. Shah" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+      </div>
+      <div class="mb-2.5"><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Mobile No *</label><input type="text" id="newMobile" placeholder="10-digit Mobile No" oninput="if(document.getElementById('sameAsMobile').checked){document.getElementById('newWhatsapp').value=this.value;}" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-[10px] font-extrabold text-slate-500 uppercase">WhatsApp No *</label>
+          <label class="text-[11px] font-semibold text-[#134E4A] flex items-center gap-1 cursor-pointer">
+            <input type="checkbox" id="sameAsMobile" onchange="if(this.checked){document.getElementById('newWhatsapp').value=document.getElementById('newMobile').value;}" class="accent-[#134E4A]" /> Same as Mobile
+          </label>
+        </div>
+        <input type="text" id="newWhatsapp" placeholder="10-digit WhatsApp No" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" />
+      </div>
+      <button type="button" onclick="addStudent()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md">Add Student</button>
+    </div>
+  </div>
+
+  <!-- Add Point Column Modal -->
+  <div id="addPointModal" class="modal-backdrop fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-[100]">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+        <h3 class="text-base font-extrabold text-slate-900">Add Custom Point Column</h3>
+        <button type="button" onclick="closeModal('addPointModal')" class="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold">Close</button>
+      </div>
+      <div id="addPointError" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold p-2.5 rounded-xl mb-3"></div>
+      <div class="mb-2.5"><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Column Name</label><input type="text" id="newPointLabel" placeholder="e.g. Attendance Bonus, Sutra, Quiz" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+      <div class="mb-4"><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Max Marks</label><input type="number" id="newPointMax" min="1" max="500" value="10" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+      <button type="button" onclick="confirmAddPointColumn()" class="w-full py-3 rounded-2xl bg-[#134E4A] text-white text-sm font-extrabold">Add Point Column</button>
+    </div>
+  </div>
+
+  <!-- Add Class Modal -->
+  <div id="addClassModal" class="modal-backdrop fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-[100]">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+        <h3 class="text-base font-extrabold text-slate-900">Add New Class &amp; Login ID</h3>
+        <button type="button" onclick="closeModal('addClassModal')" class="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold">Close</button>
+      </div>
+      <div id="addClassError" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold p-2.5 rounded-xl mb-3"></div>
+      <div class="mb-2.5"><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Class Name *</label><input type="text" id="newClassNameInput" placeholder="e.g. Neminath" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+      <div class="mb-2.5"><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Teacher Login ID (Optional)</label><input type="text" id="newClassLoginInput" placeholder="Auto-generated if blank" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+      <div class="mb-4"><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Teacher Password (Optional)</label><input type="text" id="newClassPassInput" placeholder="Auto-generated if blank" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+      <button type="button" onclick="confirmAddClass()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white text-sm font-extrabold">Create Class &amp; Login ID</button>
+    </div>
+  </div>
+
+  <!-- Rename Class Modal -->
+  <div id="renameClassModal" class="modal-backdrop fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-[100]">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+        <h3 id="renameClassTitle" class="text-base font-extrabold text-slate-900">Rename Class</h3>
+        <button type="button" onclick="closeModal('renameClassModal')" class="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold">Close</button>
+      </div>
+      <div id="renameClassError" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold p-2.5 rounded-xl mb-3"></div>
+      <div class="mb-2.5"><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">New Class Name *</label><input type="text" id="renameClassInput" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+      <div class="mb-4"><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">New Login ID *</label><input type="text" id="renameClassLoginInput" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+      <button type="button" onclick="confirmRenameClass()" class="w-full py-3 rounded-2xl bg-[#134E4A] text-white text-sm font-extrabold">Save Changes</button>
+    </div>
+  </div>
+
+  <!-- Edit Teacher Modal -->
+  <div id="rosterEditModal" class="modal-backdrop fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-[100]">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+        <h3 id="editRosterTitle" class="text-base font-extrabold text-slate-900">Edit Teacher</h3>
+        <button type="button" onclick="closeModal('rosterEditModal')" class="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold">Close</button>
+      </div>
+      <div class="mb-4"><label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Assigned Class Teacher Name</label><input type="text" id="editRosterTeacher" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold" /></div>
+      <button type="button" onclick="saveRosterEdit()" class="w-full py-3 rounded-2xl bg-[#134E4A] text-white text-sm font-extrabold">Save Teacher</button>
+    </div>
+  </div>
+
+  <!-- Admin Unlock Modal -->
+  <div id="adminUnlockModal" class="modal-backdrop fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-[100]">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+        <h3 class="text-base font-extrabold text-slate-900">Admin Unlock Required</h3>
+        <button type="button" onclick="closeModal('adminUnlockModal')" class="px-3 py-1 rounded-xl bg-slate-100 text-xs font-bold">Close</button>
+      </div>
+      <p class="text-xs text-slate-600 mb-3">Once locked, teachers cannot edit marks. Only Admin can unlock.</p>
+      <div id="adminUnlockError" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold p-2.5 rounded-xl mb-3"></div>
+      <div class="mb-4">
+        <label class="block text-[10px] font-extrabold text-slate-500 uppercase mb-1">Admin Password</label>
+        <input type="password" id="adminUnlockPassword" placeholder="Enter Admin password (hint: 0000)" onkeydown="if(event.key==='Enter') confirmAdminUnlock();"
+          class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm font-semibold" />
+      </div>
+      <button type="button" onclick="confirmAdminUnlock()" class="w-full py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-sm font-extrabold">Unlock Class Marks</button>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-80 flex flex-col gap-2 z-[200] pointer-events-none"></div>
+
+  <script>
+    const DEFAULT_CLASSES = ["Bharat", "Sagar", "Maghava", "Sanat", "Subhuam", "Padma", "Harishen", "Jaysen", "Bhramdatta"];
+    const ALL_CLASSES_KEY = "ALL_CLASSES";
+    const STORAGE_KEY = "MY_JAINISM_MOBILE_PWA_V1";
+
+    const DEFAULT_WA_TEMPLATES = [
+      {
+        id: "tpl_fee",
+        title: "Fee Payment Reminder (Pending Fee)",
+        category: "Fees",
+        body: "Jai Jinendra {parent}!\n\nGentle reminder from *MY JAINISM Pathshala* for *{student}* (Class: {class}, Roll #{roll}).\n\nPending Fee: ₹{fee_due} (Total: ₹{fee_total} | Paid: ₹{fee_paid})\nWhere to Pay: {payment_details}\n\nDhanyawad!"
+      },
+      {
+        id: "tpl_absent",
+        title: "Sunday Absence Follow-Up",
+        category: "Attendance",
+        body: "Jai Jinendra {parent}!\n\nWe missed *{student}* (Class: {class}, Roll #{roll}) on *{date}*.\n\nPlease help {student} revise before next Sunday."
+      }
+    ];
+
+    let session = { user: "ADMIN", isAdmin: true, assignedClass: "Bharat", classes: [...DEFAULT_CLASSES] };
+    let activeClass = "Sanat"; // Start on Sanat so user immediately sees full seeded roster
+    let activeTab = "attendance";
+    let selectedStudentId = null;
+    let selectedStudentClass = null;
+    let editingRosterClass = null;
+    let renamingClassOldName = null;
+    let selectedWaTemplateId = "tpl_fee";
+    let waRecipientFilter = "all";
+    let autoSyncTimer = null;
+
+    function escHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toastContainer");
+      if (!container) return;
+      const borderCol = type === "error" ? "border-red-500" : type === "info" ? "border-amber-400" : "border-emerald-400";
+      const el = document.createElement("div");
+      el.className = `bg-slate-900 text-white px-4 py-2.5 rounded-2xl text-xs font-bold shadow-xl border-l-4 ${borderCol} animate-fade-in`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, 2600);
+    }
+
+    function makeDefaultLoginId(clsName) {
+      return String(clsName || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_") || "TEACHER";
+    }
+    function makeDefaultPassword(clsName) {
+      const slug = String(clsName || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+      return `${slug || "teacher"}123`;
+    }
+
+    function createSeedState() {
+      const studentsByClass = {};
+      const rosterByClass = {};
+      const classAccounts = {};
+
+      DEFAULT_CLASSES.forEach((cls, idx) => {
+        if (cls === "Sanat") {
+          studentsByClass[cls] = [
+            { id: "sanat_4", roll: "1", name: "Dhea", parentName: "Atul", surname: "Lalvani", mobile: "9987796815", whatsapp: "9987796815", parent: "Atul Lalvani • 9987796815", scores: { ws_17: 18.5, ws_18: 20, ws_19: 20, ws_20: 20, ws_21: 20, ws_23: 20, ws_25: 16 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_5", roll: "2", name: "Dhyani", parentName: "Kamlesh", surname: "Jain", mobile: "8879249724", whatsapp: "8879249724", parent: "Kamlesh Jain • 8879249724", scores: { ws_16: 14, ws_17: 12, ws_18: 20, ws_19: 20, ws_20: 20, ws_21: 9, ws_22: 20, ws_23: 20, ws_24: 15, ws_25: 20, ws_26: 17, ws_27: 15, ws_28: 14, ws_29: 15, ws_30: 9.5 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_6", roll: "3", name: "Diara", parentName: "Vikram", surname: "Bhansali", mobile: "9892831835", whatsapp: "9892831835", parent: "Vikram Bhansali • 9892831835", scores: { ws_16: 13, ws_17: 18, ws_18: 20, ws_19: 20, ws_20: 17, ws_21: 17, ws_22: 19, ws_23: 20, ws_24: 10, ws_25: 18, ws_26: 10, ws_27: 16, ws_28: 19, ws_30: 19 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_7", roll: "4", name: "Dihaan", parentName: "Vinod", surname: "Jain", mobile: "9920796769", whatsapp: "9920796769", parent: "Vinod Jain • 9920796769", scores: { ws_17: 16, ws_18: 10, ws_19: 10, ws_20: 20, ws_21: 19 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_8", roll: "5", name: "Dimyra", parentName: "Vivek", surname: "Jain", mobile: "9920944649", whatsapp: "9920944649", parent: "Vivek Jain • 9920944649", scores: {}, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_9", roll: "6", name: "Heyaan", parentName: "Kalpesh", surname: "Sanghvi", mobile: "8879251447", whatsapp: "8879251447", parent: "Kalpesh Sanghvi • 8879251447", scores: { ws_16: 9, ws_17: 18 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_10", roll: "7", name: "Hitarth", parentName: "Sagar", surname: "Sheth", mobile: "9029021137", whatsapp: "9029021137", parent: "Sagar Sheth • 9029021137", scores: { ws_17: 19, ws_20: 16 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_11", roll: "8", name: "Hiyan", parentName: "Ankit", surname: "Chandan", mobile: "9833930541", whatsapp: "9833930541", parent: "Ankit Chandan • 9833930541", scores: {}, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_12", roll: "9", name: "Hridya", parentName: "Ketan", surname: "Mehta", mobile: "9819896104", whatsapp: "9819896104", parent: "Ketan Mehta • 9819896104", scores: { ws_18: 10, ws_19: 6, ws_20: 10 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_13", roll: "10", name: "Maahir", parentName: "Varun", surname: "Jain", mobile: "9773410024", whatsapp: "9773410024", parent: "Varun Jain • 9773410024", scores: { ws_16: 14, ws_17: 11, ws_18: 15, ws_19: 14, ws_20: 13, ws_21: 14, ws_22: 10, ws_23: 20, ws_24: 14, ws_25: 20, ws_26: 9, ws_27: 7, ws_29: 10, ws_30: 11 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_14", roll: "11", name: "Maisha", parentName: "Mukesh", surname: "Jain", mobile: "9819186184", whatsapp: "9819186184", parent: "Mukesh Jain • 9819186184", scores: {}, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_15", roll: "12", name: "Miraya", parentName: "Rakesh", surname: "Mehta", mobile: "9920190166", whatsapp: "9920190166", parent: "Rakesh Mehta • 9920190166", scores: { ws_16: 17, ws_17: 15, ws_18: 20, ws_19: 15, ws_20: 15, ws_21: 9, ws_22: 10, ws_23: 15, ws_24: 15, ws_25: 9, ws_27: 20, ws_28: 19.5 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_16", roll: "13", name: "Mivaan", parentName: "Nikhil", surname: "Hundiya", mobile: "9769280541", whatsapp: "9769280541", parent: "Nikhil Hundiya • 9769280541", scores: { ws_16: 20, ws_17: 20, ws_18: 20, ws_19: 18, ws_20: 20, ws_21: 20, ws_22: 19, ws_23: 20, ws_24: 20, ws_25: 20, ws_26: 16, ws_27: 13, ws_28: 17, ws_29: 20, ws_30: 20 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_17", roll: "14", name: "Nihaan", parentName: "Bhavesh", surname: "Jain", mobile: "8655752429", whatsapp: "8655752429", parent: "Bhavesh Jain • 8655752429", scores: { ws_17: 10, ws_18: 8, ws_19: 10, ws_20: 10, ws_21: 18.5, ws_27: 10, ws_30: 18 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_18", roll: "15", name: "Nivaan", parentName: "Bhavesh", surname: "Jain", mobile: "8655752429", whatsapp: "8655752429", parent: "Bhavesh Jain • 8655752429", scores: { ws_17: 10, ws_18: 11, ws_19: 10, ws_20: 10, ws_21: 19, ws_23: 15, ws_25: 10, ws_27: 8, ws_30: 16 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_19", roll: "16", name: "Nyshaa", parentName: "Hitesh", surname: "Jain", mobile: "8369695074", whatsapp: "8369695074", parent: "Hitesh Jain • 8369695074", scores: { ws_18: 20, ws_19: 15, ws_20: 15, ws_21: 14, ws_23: 20, ws_25: 15, ws_26: 13, ws_27: 12, ws_28: 15, ws_29: 20, ws_30: 11 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_20", roll: "17", name: "Panaisha", parentName: "Praveen", surname: "Jain", mobile: "8828181224", whatsapp: "8828181224", parent: "Praveen Jain • 8828181224", scores: { ws_16: 20, ws_17: 19, ws_18: 11, ws_19: 10, ws_20: 20, ws_21: 19, ws_25: 18.5, ws_26: 14, ws_27: 20, ws_28: 17, ws_29: 20, ws_30: 17.5 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_21", roll: "18", name: "Rutva", parentName: "Mukesh", surname: "Jain", mobile: "9869505507", whatsapp: "9869505507", parent: "Mukesh Jain • 9869505507", scores: { ws_17: 8, ws_18: 5, ws_19: 18, ws_20: 18, ws_21: 17, ws_22: 19, ws_23: 19, ws_28: 10, ws_30: 12.5 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_22", roll: "19", name: "Sashvi", parentName: "Sahil", surname: "Zaveri", mobile: "9594543564", whatsapp: "9594543564", parent: "Sahil Zaveri • 9594543564", scores: {}, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_23", roll: "20", name: "Sehej", parentName: "Sandeep", surname: "Gandhi", mobile: "9869935607", whatsapp: "9869935607", parent: "Sandeep Gandhi • 9869935607", scores: { ws_16: 14, ws_17: 14, ws_18: 13, ws_19: 15, ws_20: 11, ws_21: 14, ws_22: 17, ws_23: 14, ws_24: 15, ws_25: 14, ws_26: 15, ws_27: 11, ws_28: 19, ws_29: 20, ws_30: 10 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_24", roll: "21", name: "Shanay", parentName: "Viren", surname: "Mehta", mobile: "8879939294", whatsapp: "8879939294", parent: "Viren Mehta • 8879939294", scores: { ws_16: 6 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_25", roll: "22", name: "Shankesh", parentName: "Vishal", surname: "Jain", mobile: "9029862807", whatsapp: "9029862807", parent: "Vishal Jain • 9029862807", scores: { ws_16: 10, ws_17: 11, ws_18: 19, ws_19: 10, ws_25: 10, ws_26: 20, ws_27: 20, ws_28: 20, ws_29: 20, ws_30: 8 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_26", roll: "23", name: "Shorya", parentName: "Vijay", surname: "Jain", mobile: "9833384955", whatsapp: "9833384955", parent: "Vijay Jain • 9833384955", scores: {}, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_27", roll: "24", name: "Shuddhi", parentName: "Anil", surname: "Jain", mobile: "9833733493", whatsapp: "9833733493", parent: "Anil Jain • 9833733493", scores: { ws_16: 16, ws_18: 13, ws_19: 11, ws_21: 12, ws_22: 10, ws_28: 9.5 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_28", roll: "25", name: "Taisha", parentName: "Romil", surname: "Jain", mobile: "9773371283", whatsapp: "9773371283", parent: "Romil Jain • 9773371283", scores: { ws_18: 5, ws_19: 19, ws_20: 15, ws_21: 7, ws_23: 15 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_29", roll: "26", name: "Vedika", parentName: "Chirag", surname: "Shah", mobile: "9930771469", whatsapp: "9930771469", parent: "Chirag Shah • 9930771469", scores: { ws_20: 9 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_30", roll: "27", name: "Viraaj", parentName: "Rituraj", surname: "Jain", mobile: "7506438148", whatsapp: "7506438148", parent: "Rituraj Jain • 7506438148", scores: { ws_17: 17, ws_18: 10, ws_19: 15, ws_20: 15, ws_21: 13 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_31", roll: "28", name: "Vishaan", parentName: "Ramesh", surname: "Desai", mobile: "9819998353", whatsapp: "9819998353", parent: "Ramesh Desai • 9819998353", scores: {}, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_32", roll: "29", name: "Viyaraa", parentName: "Dhiren", surname: "Jain", mobile: "9769760012", whatsapp: "9769760012", parent: "Dhiren Jain • 9769760012", scores: { ws_16: 20, ws_17: 17, ws_18: 15, ws_19: 19, ws_20: 15, ws_21: 20, ws_22: 19, ws_23: 20, ws_24: 20, ws_25: 20, ws_27: 20, ws_28: 17.5, ws_30: 19 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_33", roll: "30", name: "Vyana", parentName: "Ronak", surname: "Kothari", mobile: "9833718494", whatsapp: "9833718494", parent: "Ronak Kothari • 9833718494", scores: { ws_16: 15, ws_17: 9, ws_18: 8, ws_19: 10, ws_20: 10, ws_21: 10 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_34", roll: "31", name: "Yana", parentName: "Dinesh", surname: "Jain", mobile: "9820016794", whatsapp: "9820016794", parent: "Dinesh Jain • 9820016794", scores: {}, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_35", roll: "32", name: "Yansh", parentName: "Sagar", surname: "Chauhan", mobile: "9930401394", whatsapp: "9930401394", parent: "Sagar Chauhan • 9930401394", scores: { ws_17: 9, ws_18: 15, ws_19: 10, ws_20: 20, ws_21: 19 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_36", roll: "33", name: "Yuveer", parentName: "Hitesh", surname: "Munot", mobile: "9987360779", whatsapp: "9987360779", parent: "Hitesh Munot • 9987360779", scores: { ws_16: 14, ws_17: 19, ws_18: 14, ws_19: 15, ws_20: 13, ws_21: 13, ws_23: 11, ws_24: 10, ws_25: 8, ws_26: 10, ws_27: 15, ws_28: 16 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_37", roll: "34", name: "Meisha", parentName: "Mitesh", surname: "Jain", mobile: "9769547494", whatsapp: "9769547494", parent: "Mitesh Jain • 9769547494", scores: { ws_18: 5, ws_20: 15, ws_21: 13, ws_23: 14 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_38", roll: "—", name: "Vyom", parentName: "Unlisted", surname: "Unlisted", mobile: "", whatsapp: "", parent: "Unlisted Unlisted •", scores: { ws_16: 16 }, feeTotal: 1500, feePaid: 1000, notes: "" },
+            { id: "sanat_39", roll: "—", name: "Dhriva", parentName: "Unlisted", surname: "Unlisted", mobile: "", whatsapp: "", parent: "Unlisted Unlisted •", scores: { ws_16: 20, ws_17: 8, ws_25: 13, ws_26: 20, ws_27: 19, ws_28: 20, ws_29: 17, ws_30: 10.5 }, feeTotal: 1500, feePaid: 1000, notes: "" }
+          ];
+        } else {
+          studentsByClass[cls] = [{
+            id: `${cls.toLowerCase()}_1`, roll: "01", name: "Aarav", parentName: "Rajeshbhai", surname: "Shah",
+            mobile: `98201000${idx}1`, whatsapp: `98201000${idx}1`, parent: `Rajeshbhai Shah • 98201000${idx}1`,
+            scores: {}, feeTotal: 1500, feePaid: 1000, notes: ""
+          }];
+        }
+        rosterByClass[cls] = { teacher: `${cls} Class Teacher`, locked: false };
+        classAccounts[cls] = { loginId: makeDefaultLoginId(cls), password: makeDefaultPassword(cls), className: cls };
+      });
+
+      const gradeColumns = Array.from({ length: 15 }, (_, i) => ({
+        id: `ws_${16 + i}`, label: `WS ${16 + i}`, max: 20, kind: "worksheet"
+      }));
+
+      return {
+        classes: [...DEFAULT_CLASSES],
+        classAccounts,
+        studentsByClass,
+        rosterByClass,
+        attendance: {},
+        gradeColumns,
+        waTemplates: JSON.parse(JSON.stringify(DEFAULT_WA_TEMPLATES)),
+        paymentInstructions: "Pay via UPI: myjainism@upi OR Cash/Cheque at Pathshala Office Counter (Sunday 9:30 AM – 11:30 AM).",
+        googleSheets: { sheetUrl: "", webhookUrl: "", autoSave: true, lastSavedAt: "" }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return { ...createSeedState(), ...parsed };
+        }
+      } catch (e) {}
+      return createSeedState();
+    }
+
+    let state = loadState();
+
+    function saveState(triggerSync = true) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (triggerSync) scheduleGoogleSheetAutoSave();
+      updateSheetSyncBadge();
+    }
+
+    function updateSheetSyncBadge(customLabel) {
+      const cfg = state.googleSheets || {};
+      const label = customLabel || (!cfg.webhookUrl ? "Sheets: Not Linked" : cfg.autoSave ? (cfg.lastSavedAt ? `Synced ${cfg.lastSavedAt}` : "Auto-Save ON") : "Sheets Linked");
+      const b1 = document.getElementById("sheetSyncBadge");
+      const b2 = document.getElementById("sheetSyncBadgeMobile");
+      if (b1) b1.textContent = label;
+      if (b2) b2.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${cfg.webhookUrl ? 'bg-emerald-400' : 'bg-amber-400'}"></span> ${escHtml(label)}`;
+    }
+
+    function getDateKey() {
+      const el = document.getElementById("sundayDate");
+      return (el && el.value) ? el.value : new Date().toISOString().split("T")[0];
+    }
+    function isAllClassesSelected() { return activeClass === ALL_CLASSES_KEY; }
+    function getTargetClasses(cls = activeClass) {
+      return cls === ALL_CLASSES_KEY ? (session.isAdmin ? state.classes : [session.assignedClass]) : [cls];
+    }
+    function getStudentsForView(cls = activeClass) {
+      return getTargetClasses(cls).flatMap((c) => (state.studentsByClass[c] || []).map((st) => ({ ...st, _className: c })));
+    }
+    function isClassLocked(cls = activeClass) {
+      const targets = getTargetClasses(cls);
+      const dateKey = getDateKey();
+      return targets.length > 0 && targets.every((c) => {
+        const r = state.rosterByClass[c] || {};
+        const s = state.attendance[`${c}__${dateKey}`];
+        return Boolean(r.locked || (s && s.locked));
+      });
+    }
+    function setLockForScope(cls, lockedValue) {
+      const dateKey = getDateKey();
+      getTargetClasses(cls).forEach((c) => {
+        const k = `${c}__${dateKey}`;
+        if (!state.attendance[k]) state.attendance[k] = { marks: {}, locked: false };
+        state.attendance[k].locked = lockedValue;
+        if (!state.rosterByClass[c]) state.rosterByClass[c] = { teacher: `${c} Teacher`, locked: false };
+        state.rosterByClass[c].locked = lockedValue;
+      });
+    }
+
+    function renderRoleAccountSelector() {
+      const sel = document.getElementById("roleAccountSelect");
+      if (!sel) return;
+      const accounts = [
+        { id: "ADMIN", label: "ADMIN (All)", user: "ADMIN", isAdmin: true, assignedClass: state.classes[0] || "Bharat" },
+        ...state.classes.map((cls) => ({
+          id: `TEACHER_${makeDefaultLoginId(cls)}`, label: `${makeDefaultLoginId(cls)} (${cls})`,
+          user: makeDefaultLoginId(cls), isAdmin: false, assignedClass: cls
+        }))
+      ];
+      const curId = session.isAdmin ? "ADMIN" : `TEACHER_${makeDefaultLoginId(session.assignedClass)}`;
+      sel.innerHTML = accounts.map((a) =>
+        `<option value="${escHtml(a.id)}" class="text-slate-900 bg-white" ${a.id === curId ? "selected" : ""}>${escHtml(a.label)}</option>`
+      ).join("");
+    }
+
+    function switchRoleAccount(accountId) {
+      if (accountId === "ADMIN") {
+        session = { user: "ADMIN", isAdmin: true, assignedClass: state.classes[0] || "Bharat", classes: [...state.classes] };
+        activeClass = "Sanat";
+        showToast("Switched to ADMIN (All Classes)", "info");
+      } else {
+        const loginId = accountId.replace("TEACHER_", "");
+        const matched = state.classes.find((c) => makeDefaultLoginId(c) === loginId) || state.classes[0];
+        session = { user: loginId, isAdmin: false, assignedClass: matched, classes: [...state.classes] };
+        activeClass = matched;
+        showToast(`Switched to ${loginId} Teacher Mode`, "info");
+      }
+      document.getElementById("sessionSubtitle").textContent = session.isAdmin
+        ? `Logged in: ADMIN • All Classes`
+        : `Logged in: ${session.user} • ${activeClass} Class`;
+      applyRoleVisibility();
+      renderClassSelectors();
+      renderAll();
+    }
+
+    function applyRoleVisibility() {
+      const waNav = document.getElementById("navTabWhatsapp");
+      const syncNav = document.getElementById("navTabPeriods");
+      if (waNav) waNav.classList.toggle("hidden", !session.isAdmin);
+      if (syncNav) syncNav.classList.toggle("hidden", !session.isAdmin);
+      if (!session.isAdmin && (activeTab === "whatsapp" || activeTab === "periods")) {
+        switchTab("attendance");
+      }
+    }
+
+    function renderClassSelectors() {
+      const allowed = session.isAdmin ? [ALL_CLASSES_KEY, ...state.classes] : [session.assignedClass];
+      const sel = document.getElementById("activeClassSelect");
+      const bar = document.getElementById("classPillBar");
+      sel.innerHTML = "";
+      bar.innerHTML = "";
+
+      allowed.forEach((cls) => {
+        const label = cls === ALL_CLASSES_KEY ? "ALL CLASSES" : cls;
+        const opt = document.createElement("option");
+        opt.value = cls; opt.textContent = label; opt.className = "text-slate-900 bg-white";
+        if (cls === activeClass) opt.selected = true;
+        sel.appendChild(opt);
+
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = `shrink-0 px-3 py-1 rounded-full text-xs font-bold transition ${cls === activeClass ? "bg-amber-400 text-slate-900 shadow-sm" : "bg-white/10 text-teal-50 hover:bg-white/20"}`;
+        pill.textContent = label;
+        pill.onclick = () => selectClass(cls);
+        bar.appendChild(pill);
+      });
+      sel.disabled = !session.isAdmin;
+    }
+
+    function selectClass(cls) {
+      if (!session.isAdmin && cls !== session.assignedClass) return;
+      activeClass = cls;
+      renderClassSelectors();
+      renderAll();
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
+        const isAct = btn.dataset.tab === tabName;
+        btn.classList.toggle("text-[#134E4A]", isAct);
+        btn.classList.toggle("bg-teal-50", isAct);
+        btn.classList.toggle("text-slate-400", !isAct);
+      });
+      ["attendance", "grading", "whatsapp", "awards", "periods"].forEach((name) => {
+        const sec = document.getElementById(`tab-${name}`);
+        if (sec) sec.classList.toggle("hidden", name !== tabName);
+      });
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function handleLockButton() {
+      const locked = isClassLocked(activeClass);
+      const label = isAllClassesSelected() ? "ALL CLASSES" : activeClass;
+      if (!locked) {
+        setLockForScope(activeClass, true);
+        saveState();
+        renderAll();
+        showToast(`${label} marks locked.`, "info");
+      } else if (session.isAdmin) {
+        setLockForScope(activeClass, false);
+        saveState();
+        renderAll();
+        showToast(`${label} unlocked by Admin.`);
+      } else {
+        openAdminUnlockModal();
+      }
+    }
+
+    function openAdminUnlockModal() {
+      document.getElementById("adminUnlockError").classList.add("hidden");
+      document.getElementById("adminUnlockPassword").value = "";
+      document.getElementById("adminUnlockModal").classList.remove("hidden");
+      document.getElementById("adminUnlockModal").classList.add("flex");
+      setTimeout(() => document.getElementById("adminUnlockPassword").focus(), 50);
+    }
+
+    function confirmAdminUnlock() {
+      const pwd = document.getElementById("adminUnlockPassword").value.trim();
+      if (pwd === "0000" || pwd.toUpperCase() === "ADMIN") {
+        closeModal("adminUnlockModal");
+        setLockForScope(activeClass, false);
+        saveState();
+        renderAll();
+        showToast("Unlocked by Admin.");
+      } else {
+        const err = document.getElementById("adminUnlockError");
+        err.textContent = "Incorrect password. Hint: 0000";
+        err.classList.remove("hidden");
+      }
+    }
+
+    function renderLockUI() {
+      const locked = isClassLocked(activeClass);
+      const scope = isAllClassesSelected() ? "ALL CLASSES" : activeClass;
+      const banner = document.getElementById("lockBanner");
+      const icon = document.getElementById("lockIcon");
+      const txt = document.getElementById("lockStatusText");
+      const btnLock = document.getElementById("btnBannerLock");
+      const btnUnlock = document.getElementById("btnUnlockAdmin");
+
+      banner.className = `no-print rounded-2xl p-3 mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border shadow-sm ${locked ? "bg-red-50 border-red-200 text-red-900" : "bg-amber-50/70 border-amber-200 text-amber-900"}`;
+      icon.className = `w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${locked ? "bg-red-200 text-red-800" : "bg-amber-200 text-amber-800"}`;
+      icon.innerHTML = locked
+        ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>`
+        : `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>`;
+      txt.textContent = locked ? `${scope} (${getDateKey()}) is LOCKED — Admin unlock required.` : `${scope} (${getDateKey()}) is UNLOCKED — Ready for attendance & grading.`;
+
+      btnLock.disabled = locked;
+      btnLock.textContent = locked ? "Locked" : "Lock Class Marks";
+      btnLock.classList.toggle("opacity-50", locked);
+      btnUnlock.classList.toggle("hidden", !locked);
+      document.querySelectorAll("[data-lockable]").forEach((el) => { el.disabled = locked; });
+    }
+
+    function getStudentTotals(st) {
+      let obtained = 0, max = 0;
+      state.gradeColumns.forEach((col) => {
+        const colMax = Math.max(0, Number(col.max || 0));
+        max += colMax;
+        const v = st.scores && st.scores[col.id];
+        if (v !== "" && v !== undefined && v !== null && !isNaN(Number(v))) {
+          obtained += Math.min(colMax, Math.max(0, Number(v)));
+        }
+      });
+      return { obtained: Math.round(obtained * 100) / 100, max: Math.round(max * 100) / 100 };
+    }
+
+    function getStrictParentPhoneDigits(parentStr) {
+      const m = String(parentStr || "").match(/(?:^|\D)(\d{10,12})(?:\D|$)/);
+      if (!m) return "";
+      return m[1].length === 10 ? `91${m[1]}` : m[1];
+    }
+    function getParentDisplayName(parentStr) {
+      return (String(parentStr || "").split("•")[0] || "Parent").trim() || "Parent";
+    }
+    function sendWhatsApp(parentStr, messageText) {
+      const digits = getStrictParentPhoneDigits(parentStr);
+      if (!digits) { showToast("No valid phone number saved.", "error"); return; }
+      window.open(`https://wa.me/${digits}?text=${encodeURIComponent(messageText)}`, "_blank", "noopener");
+    }
+    function copyTextFallback(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); showToast("Message copied to clipboard!"); } catch (e) { showToast("Copy failed.", "error"); }
+      document.body.removeChild(ta);
+    }
+
+    function getMarksForSession(cls) {
+      const k = `${cls}__${getDateKey()}`;
+      if (!state.attendance[k]) state.attendance[k] = { marks: {}, locked: false };
+      return state.attendance[k].marks;
+    }
+
+    function setMark(studentId, status, ownerClass) {
+      if (isClassLocked(ownerClass)) return;
+      const marks = getMarksForSession(ownerClass);
+      marks[studentId] = marks[studentId] === status ? null : status;
+      saveState();
+      renderAttendance();
+    }
+
+    function markAll(status) {
+      if (isClassLocked(activeClass)) return;
+      getTargetClasses(activeClass).forEach((c) => {
+        const marks = getMarksForSession(c);
+        (state.studentsByClass[c] || []).forEach((st) => { marks[st.id] = status; });
+      });
+      saveState();
+      renderAttendance();
+      showToast("Marked all visible students Present.");
+    }
+
+    function renderAttendance() {
+      const students = getStudentsForView(activeClass);
+      const isAll = isAllClassesSelected();
+      const query = (document.getElementById("studentSearch").value || "").trim().toLowerCase();
+
+      document.getElementById("attendanceTitle").textContent = isAll ? "ALL CLASSES — Attendance" : `${activeClass} — Attendance`;
+      document.getElementById("attendanceSub").textContent = `Showing ${students.length} students for ${getDateKey()}`;
+
+      let p = 0, a = 0;
+      const pNames = [];
+      students.forEach((st) => {
+        const m = getMarksForSession(st._className)[st.id];
+        if (m === "P") { p++; pNames.push(`#${st.roll} ${st.name}`); }
+        else if (m === "A") { a++; }
+      });
+      const unmarked = Math.max(0, students.length - p - a);
+      const rate = (p + a) > 0 ? Math.round((p / (p + a)) * 100) : 0;
+
+      document.getElementById("statTotal").textContent = students.length;
+      document.getElementById("statPresent").textContent = p;
+      document.getElementById("statAbsent").textContent = a;
+      document.getElementById("statUnmarked").textContent = unmarked;
+      document.getElementById("statRate").textContent = `${rate}%`;
+      document.getElementById("presentSummaryText").textContent = p === 0
+        ? `0 of ${students.length} students marked Present yet.`
+        : `${p} of ${students.length} Present: ${pNames.join(", ")}`;
+
+      const grid = document.getElementById("studentGrid");
+      const filtered = students.filter((st) => !query ||
+        String(st.roll).toLowerCase().includes(query) ||
+        (st.name || "").toLowerCase().includes(query) ||
+        (st.parent || "").toLowerCase().includes(query));
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-slate-200">No students match "${escHtml(query)}".</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((st) => {
+        const m = getMarksForSession(st._className)[st.id];
+        const locked = isClassLocked(st._className);
+        const cardStyle = m === "P" ? "bg-emerald-50/70 border-emerald-300" : m === "A" ? "bg-red-50/70 border-red-300" : "bg-white border-slate-200";
+        return `
+          <div class="rounded-2xl border p-3 flex items-center justify-between gap-2.5 shadow-xs transition ${cardStyle}">
+            <div class="min-w-0 cursor-pointer flex-1" onclick="openStudentDetails('${escHtml(st.id)}', '${escHtml(st._className)}')">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-extrabold text-[#134E4A] underline decoration-teal-700/30 underline-offset-2">#${escHtml(st.roll)} ${escHtml(st.name)} ${escHtml(st.surname !== "Unlisted" ? st.surname : "")}</span>
+                ${isAll ? `<span class="px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-800 text-[9px] font-extrabold">${escHtml(st._className)}</span>` : ""}
+              </div>
+              <p class="text-[11px] text-slate-500 font-medium truncate mt-0.5">${escHtml(st.parent || "No parent contact")}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" ${locked ? "disabled" : ""} onclick="setMark('${escHtml(st.id)}','P','${escHtml(st._className)}')"
+                class="w-11 h-11 rounded-xl font-extrabold text-sm border transition active:scale-95 disabled:opacity-50 ${m === "P" ? "bg-emerald-600 border-emerald-600 text-white shadow-sm" : "bg-slate-50 border-slate-300 text-slate-700"}">P</button>
+              <button type="button" ${locked ? "disabled" : ""} onclick="setMark('${escHtml(st.id)}','A','${escHtml(st._className)}')"
+                class="w-11 h-11 rounded-xl font-extrabold text-sm border transition active:scale-95 disabled:opacity-50 ${m === "A" ? "bg-red-600 border-red-600 text-white shadow-sm" : "bg-slate-50 border-slate-300 text-slate-700"}">A</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function addWorksheetColumn() {
+      if (isClassLocked(activeClass)) return;
+      const wsNums = state.gradeColumns.filter((c) => c.kind === "worksheet").map((c) => {
+        const m = String(c.label).match(/(\d+)$/); return m ? Number(m[1]) : 0;
+      });
+      const next = (wsNums.length ? Math.max(...wsNums) : 0) + 1;
+      state.gradeColumns.push({ id: `ws_${Date.now()}`, label: `WS ${next}`, max: 20, kind: "worksheet" });
+      saveState(); renderGrading(); showToast(`Added WS ${next}`);
+    }
+    function openAddPointModal() {
+      if (isClassLocked(activeClass)) return;
+      document.getElementById("addPointError").classList.add("hidden");
+      document.getElementById("newPointLabel").value = "";
+      document.getElementById("newPointMax").value = "10";
+      document.getElementById("addPointModal").classList.remove("hidden");
+      document.getElementById("addPointModal").classList.add("flex");
+    }
+    function confirmAddPointColumn() {
+      const label = document.getElementById("newPointLabel").value.trim();
+      const maxVal = Math.max(1, Number(document.getElementById("newPointMax").value || 10));
+      if (!label) {
+        const err = document.getElementById("addPointError");
+        err.textContent = "Please enter a column name."; err.classList.remove("hidden"); return;
+      }
+      state.gradeColumns.push({ id: `pt_${Date.now()}`, label, max: maxVal, kind: "point" });
+      closeModal("addPointModal"); saveState(); renderGrading(); showToast(`Added "${label}"`);
+    }
+    function updateScore(studentId, ownerClass, colId, val) {
+      if (isClassLocked(ownerClass)) return;
+      const orig = (state.studentsByClass[ownerClass] || []).find((x) => x.id === studentId);
+      if (!orig) return;
+      const col = state.gradeColumns.find((c) => c.id === colId);
+      const max = col ? Number(col.max || 20) : 20;
+      if (!orig.scores) orig.scores = {};
+      if (val === "") delete orig.scores[colId];
+      else orig.scores[colId] = Math.max(0, Math.min(max, Number(val)));
+      saveState(); renderGrading();
+    }
+
+    function renderGrading() {
+      const sec = document.getElementById("tab-grading");
+      const students = getStudentsForView(activeClass);
+      const locked = isClassLocked(activeClass);
+      const totalMax = state.gradeColumns.reduce((a, c) => a + Number(c.max || 0), 0);
+
+      sec.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Worksheets &amp; Points Grading</h2>
+            <p class="text-[11px] text-slate-500">Scroll horizontally to edit WS 16–30 scores (Grand Total /${totalMax})</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" ${locked ? "disabled" : ""} onclick="addWorksheetColumn()" class="px-3 py-1.5 rounded-xl bg-[#134E4A] text-white text-xs font-extrabold disabled:opacity-50">+ Worksheet</button>
+            <button type="button" ${locked ? "disabled" : ""} onclick="openAddPointModal()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-extrabold disabled:opacity-50">+ Point Col</button>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                <th class="sticky-col px-3 py-2.5 text-left font-extrabold min-w-[130px] border-r border-slate-200">Student</th>
+                ${state.gradeColumns.map((col) => `
+                  <th class="px-2 py-2.5 text-center font-extrabold min-w-[68px]">
+                    ${escHtml(col.label)}
+                    <div class="text-[9px] text-slate-400 font-semibold">/${col.max}</div>
+                  </th>`).join("")}
+                <th class="px-3 py-2.5 text-right font-extrabold min-w-[82px]">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${students.map((st) => {
+                const totals = getStudentTotals(st);
+                const rLock = locked || isClassLocked(st._className);
+                return `
+                  <tr class="border-b border-slate-100 last:border-0">
+                    <td class="sticky-col px-3 py-2 border-r border-slate-200 font-bold text-[#134E4A] cursor-pointer" onclick="openStudentDetails('${escHtml(st.id)}','${escHtml(st._className)}')">
+                      #${escHtml(st.roll)} ${escHtml(st.name)}
+                    </td>
+                    ${state.gradeColumns.map((col) => {
+                      const val = st.scores && st.scores[col.id] !== undefined ? st.scores[col.id] : "";
+                      return `<td class="px-1.5 py-1.5 text-center">
+                        <input type="number" min="0" max="${col.max}" step="0.5" placeholder="—" value="${escHtml(val)}" ${rLock ? "disabled" : ""}
+                          onchange="updateScore('${escHtml(st.id)}','${escHtml(st._className)}','${escHtml(col.id)}',this.value)"
+                          class="w-14 px-1 py-1.5 text-center border border-slate-200 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#134E4A]/30 disabled:bg-slate-100" />
+                      </td>`;
+                    }).join("")}
+                    <td class="px-3 py-2 text-right font-extrabold text-slate-900 whitespace-nowrap">${totals.obtained}/${totals.max}</td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function buildWaText(st, body) {
+      const due = Math.max(0, Number(st.feeTotal || 0) - Number(st.feePaid || 0));
+      const t = getStudentTotals(st);
+      return String(body || "")
+        .replace(/\{parent\}/gi, getParentDisplayName(st.parent))
+        .replace(/\{student\}/gi, st.name)
+        .replace(/\{class\}/gi, st._className || activeClass)
+        .replace(/\{roll\}/gi, st.roll)
+        .replace(/\{date\}/gi, getDateKey())
+        .replace(/\{fee_total\}/gi, st.feeTotal || 0)
+        .replace(/\{fee_paid\}/gi, st.feePaid || 0)
+        .replace(/\{fee_due\}/gi, due)
+        .replace(/\{payment_details\}/gi, state.paymentInstructions)
+        .replace(/\{score\}/gi, `${t.obtained}/${t.max}`);
+    }
+
+    function renderWhatsAppHub() {
+      const sec = document.getElementById("tab-whatsapp");
+      if (!sec) return;
+      const tpl = state.waTemplates.find((t) => t.id === selectedWaTemplateId) || state.waTemplates[0];
+      selectedWaTemplateId = tpl.id;
+      const all = getStudentsForView(activeClass);
+      const billed = all.reduce((a, s) => a + Number(s.feeTotal || 0), 0);
+      const paid = all.reduce((a, s) => a + Number(s.feePaid || 0), 0);
+      const pending = Math.max(0, billed - paid);
+
+      const filtered = all.filter((st) => {
+        const due = Math.max(0, Number(st.feeTotal || 0) - Number(st.feePaid || 0));
+        const m = getMarksForSession(st._className)[st.id];
+        if (waRecipientFilter === "fee_due") return due > 0;
+        if (waRecipientFilter === "absent") return m === "A";
+        return true;
+      });
+
+      sec.innerHTML = `
+        <h2 class="text-base font-extrabold text-slate-900 mb-2">Parent WhatsApp &amp; Fees</h2>
+        <div class="grid grid-cols-3 gap-2 mb-3">
+          <div class="bg-white rounded-2xl p-2.5 text-center border border-slate-200"><strong class="block text-sm sm:text-base font-extrabold">₹${billed.toLocaleString()}</strong><span class="text-[10px] font-bold text-slate-500">BILLED</span></div>
+          <div class="bg-emerald-50 rounded-2xl p-2.5 text-center border border-emerald-200"><strong class="block text-sm sm:text-base font-extrabold text-emerald-700">₹${paid.toLocaleString()}</strong><span class="text-[10px] font-bold text-emerald-700">COLLECTED</span></div>
+          <div class="bg-red-50 rounded-2xl p-2.5 text-center border border-red-200"><strong class="block text-sm sm:text-base font-extrabold text-red-700">₹${pending.toLocaleString()}</strong><span class="text-[10px] font-bold text-red-700">PENDING</span></div>
+        </div>
+
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 mb-3">
+          <label class="block text-[10px] font-extrabold text-emerald-900 uppercase mb-1">Message Template</label>
+          <select id="waTplSelect" onchange="selectedWaTemplateId=this.value; renderWhatsAppHub();" class="w-full px-3 py-2 bg-white border border-emerald-200 rounded-xl text-xs font-bold mb-2">
+            ${state.waTemplates.map((t) => `<option value="${escHtml(t.id)}" ${t.id === tpl.id ? "selected" : ""}>[${escHtml(t.category)}] ${escHtml(t.title)}</option>`).join("")}
+          </select>
+          <input type="text" id="waPaymentInfoInput" value="${escHtml(state.paymentInstructions)}" placeholder="Where to pay..." class="w-full px-3 py-2 bg-white border border-emerald-200 rounded-xl text-xs font-medium mb-2" />
+          <textarea id="waTplBodyInput" rows="3" class="w-full px-3 py-2 bg-white border border-emerald-200 rounded-xl text-xs font-medium mb-2">${escHtml(tpl.body)}</textarea>
+          <div class="flex gap-2">
+            <button type="button" onclick="saveCurrentWaTemplate()" class="px-3 py-1.5 rounded-xl bg-[#134E4A] text-white text-xs font-extrabold">Save Template</button>
+            <button type="button" onclick="createNewWaTemplate()" class="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-900 text-xs font-extrabold">+ New</button>
+          </div>
+        </div>
+
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar mb-3">
+          <button type="button" onclick="waRecipientFilter='all'; renderWhatsAppHub();" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${waRecipientFilter === 'all' ? 'bg-[#134E4A] text-white' : 'bg-white border border-slate-200 text-slate-600'}">All Parents (${all.length})</button>
+          <button type="button" onclick="waRecipientFilter='fee_due'; renderWhatsAppHub();" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${waRecipientFilter === 'fee_due' ? 'bg-red-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}">Fee Left Only</button>
+          <button type="button" onclick="waRecipientFilter='absent'; renderWhatsAppHub();" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${waRecipientFilter === 'absent' ? 'bg-amber-500 text-slate-900' : 'bg-white border border-slate-200 text-slate-600'}">Absent Today</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          ${filtered.map((st) => {
+            const feeTotal = Number(st.feeTotal || 0);
+            const feePaid = Number(st.feePaid || 0);
+            const feeDue = Math.max(0, feeTotal - feePaid);
+            const hasPhone = Boolean(getStrictParentPhoneDigits(st.parent));
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <div>
+                    <div class="text-sm font-extrabold text-slate-900">#${escHtml(st.roll)} ${escHtml(st.name)}</div>
+                    <div class="text-[11px] text-slate-500">${escHtml(st.parent || "No number")}</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${feeDue > 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">
+                    ${feeDue > 0 ? `₹${feeDue} Left` : "PAID"}
+                  </span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mb-2.5">
+                  <div>
+                    <label class="block text-[9px] font-bold text-slate-400 uppercase">Total (₹)</label>
+                    <input type="number" value="${feeTotal}" onchange="updateFee('${escHtml(st.id)}','${escHtml(st._className)}','feeTotal',this.value)" class="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs font-bold" />
+                  </div>
+                  <div>
+                    <label class="block text-[9px] font-bold text-slate-400 uppercase">Paid (₹)</label>
+                    <input type="number" value="${feePaid}" onchange="updateFee('${escHtml(st.id)}','${escHtml(st._className)}','feePaid',this.value)" class="w-full px-2 py-1 border border-slate-200 rounded-lg text-xs font-bold" />
+                  </div>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" ${hasPhone ? "" : "disabled"} onclick="triggerWaSend('${escHtml(st.id)}','${escHtml(st._className)}')"
+                    class="flex-1 py-2 rounded-xl bg-[#25D366] hover:bg-emerald-600 disabled:opacity-40 text-white text-xs font-extrabold">Send WhatsApp</button>
+                  <button type="button" onclick="triggerWaCopy('${escHtml(st.id)}','${escHtml(st._className)}')"
+                    class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Copy Msg</button>
+                </div>
+              </div>`;
+          }).join("")}
+        </div>`;
+    }
+
+    function updateFee(studentId, ownerClass, field, val) {
+      const orig = (state.studentsByClass[ownerClass] || []).find((x) => x.id === studentId);
+      if (orig) orig[field] = Math.max(0, Number(val || 0));
+      saveState(); renderWhatsAppHub();
+    }
+    function triggerWaSend(id, cls) {
+      const st = (state.studentsByClass[cls] || []).find((x) => x.id === id);
+      if (!st) return;
+      state.paymentInstructions = document.getElementById("waPaymentInfoInput").value.trim();
+      const body = document.getElementById("waTplBodyInput").value;
+      sendWhatsApp(st.parent, buildWaText({ ...st, _className: cls }, body));
+    }
+    function triggerWaCopy(id, cls) {
+      const st = (state.studentsByClass[cls] || []).find((x) => x.id === id);
+      if (!st) return;
+      state.paymentInstructions = document.getElementById("waPaymentInfoInput").value.trim();
+      const body = document.getElementById("waTplBodyInput").value;
+      copyTextFallback(buildWaText({ ...st, _className: cls }, body));
+    }
+    function saveCurrentWaTemplate() {
+      const tpl = state.waTemplates.find((t) => t.id === selectedWaTemplateId);
+      if (!tpl) return;
+      tpl.body = document.getElementById("waTplBodyInput").value;
+      state.paymentInstructions = document.getElementById("waPaymentInfoInput").value.trim();
+      saveState(); showToast("WhatsApp template saved.");
+    }
+    function createNewWaTemplate() {
+      const id = `tpl_${Date.now()}`;
+      state.waTemplates.push({ id, title: "Custom Message", category: "Custom", body: "Jai Jinendra {parent}!\n\nUpdate for *{student}*:" });
+      selectedWaTemplateId = id; saveState(); renderWhatsAppHub(); showToast("New template created.", "info");
+    }
+
+    function renderAwards() {
+      const sec = document.getElementById("tab-awards");
+      const students = [...getStudentsForView(activeClass)].sort((a, b) => getStudentTotals(b).obtained - getStudentTotals(a).obtained);
+
+      sec.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Report Cards &amp; Awards</h2>
+            <p class="text-[11px] text-slate-500">Merit standings sorted by Grand Total</p>
+          </div>
+          <button type="button" onclick="window.print()" class="no-print px-3 py-2 rounded-xl bg-[#134E4A] text-white text-xs font-extrabold">Print Cards</button>
+        </div>
+        <div class="flex flex-col gap-2.5">
+          ${students.map((st, i) => {
+            const t = getStudentTotals(st);
+            const due = Math.max(0, Number(st.feeTotal || 0) - Number(st.feePaid || 0));
+            const isTop = i < 3;
+            const hasPhone = Boolean(getStrictParentPhoneDigits(st.parent));
+            const msg = `Jai Jinendra ${getParentDisplayName(st.parent)}!\nReport Card for *${st.name}* (${st._className}):\nGrand Total: *${t.obtained}/${t.max}*\nFee: ${due > 0 ? `₹${due} Due` : "Paid"}`;
+            return `
+              <div class="print-card rounded-2xl border p-3.5 shadow-xs ${isTop ? 'bg-amber-50/80 border-amber-300' : 'bg-white border-slate-200'}">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isTop ? 'bg-amber-400 text-slate-900' : 'bg-slate-200 text-slate-700'}">Rank #${i + 1}</span>
+                    <span class="text-sm font-extrabold text-slate-900 ml-1.5">#${escHtml(st.roll)} ${escHtml(st.name)}</span>
+                    <div class="text-xs font-bold text-[#134E4A] mt-1">Grand Total: ${t.obtained}/${t.max} • <span class="${due > 0 ? 'text-red-600' : 'text-emerald-600'}">${due > 0 ? `₹${due} Due` : 'Paid'}</span></div>
+                  </div>
+                  <div class="no-print flex gap-1.5 shrink-0">
+                    <button type="button" onclick="openStudentDetails('${escHtml(st.id)}','${escHtml(st._className)}')" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] font-bold">Details</button>
+                    <button type="button" ${hasPhone ? "" : "disabled"} onclick="sendWhatsApp(decodeURIComponent('${encodeURIComponent(st.parent || "")}'), decodeURIComponent('${encodeURIComponent(msg)}'))"
+                      class="px-2.5 py-1.5 rounded-xl bg-[#25D366] text-white text-[11px] font-bold disabled:opacity-40">WA Card</button>
+                  </div>
+                </div>
+              </div>`;
+          }).join("")}
+        </div>`;
+    }
+
+    function renderPeriods() {
+      const sec = document.getElementById("tab-periods");
+      if (!sec) return;
+      const cfg = state.googleSheets || {};
+      sec.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Sync &amp; Roster</h2>
+            <p class="text-[11px] text-slate-500">Google Sheets Sync &amp; Class Management</p>
+          </div>
+          <button type="button" onclick="openAddClassModal()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">+ Add Class</button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 mb-3 shadow-xs">
+          <div class="text-xs font-extrabold text-[#134E4A] uppercase mb-2">Google Sheets Sync Settings</div>
+          <input type="text" id="gsSheetUrl" placeholder="Google Sheet URL..." value="${escHtml(cfg.sheetUrl || "")}" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium mb-2" />
+          <input type="text" id="gsWebhookUrl" placeholder="Apps Script Web App URL (/exec)..." value="${escHtml(cfg.webhookUrl || "")}" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium mb-2" />
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700 mb-3 cursor-pointer">
+            <input type="checkbox" id="gsAutoSaveToggle" ${cfg.autoSave ? "checked" : ""} class="accent-[#134E4A]" /> Enable Auto-Save on Every Change
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="saveGoogleSheetsSettings()" class="px-3 py-2 rounded-xl bg-[#134E4A] text-white text-xs font-extrabold">Save Settings</button>
+            <button type="button" onclick="pushToGoogleSheet(false)" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Push to Sheet</button>
+            <button type="button" onclick="pullFromGoogleSheet()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-extrabold">Pull from Sheet</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                <th class="px-3 py-2.5 text-left font-extrabold">Class / ID</th>
+                <th class="px-3 py-2.5 text-left font-extrabold">Teacher</th>
+                <th class="px-3 py-2.5 text-left font-extrabold">Status</th>
+                <th class="px-3 py-2.5 text-right font-extrabold">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.classes.map((cls) => {
+                const r = state.rosterByClass[cls] || { teacher: `${cls} Teacher` };
+                const acc = (state.classAccounts && state.classAccounts[cls]) || { loginId: makeDefaultLoginId(cls) };
+                const locked = isClassLocked(cls);
+                return `
+                  <tr class="border-b border-slate-100 last:border-0">
+                    <td class="px-3 py-2.5"><strong>${escHtml(cls)}</strong><div class="text-[10px] text-slate-500">${escHtml(acc.loginId)}</div></td>
+                    <td class="px-3 py-2.5 text-slate-600">${escHtml(r.teacher)}</td>
+                    <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${locked ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${locked ? 'LOCKED' : 'OPEN'}</span></td>
+                    <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                      <button type="button" onclick="openRenameClassModal('${escHtml(cls)}')" class="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-bold mr-1">Rename</button>
+                      <button type="button" onclick="editingRosterClass='${escHtml(cls)}'; document.getElementById('editRosterTeacher').value='${escHtml(r.teacher)}'; document.getElementById('rosterEditModal').classList.remove('hidden'); document.getElementById('rosterEditModal').classList.add('flex');" class="px-2 py-1 rounded-lg bg-slate-100 text-[10px] font-bold mr-1">Teacher</button>
+                      ${state.classes.length > 1 ? `<button type="button" onclick="removeClass('${escHtml(cls)}')" class="px-2 py-1 rounded-lg bg-red-100 text-red-700 text-[10px] font-bold">Del</button>` : ""}
+                    </td>
+                  </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function saveGoogleSheetsSettings() {
+      state.googleSheets = {
+        ...state.googleSheets,
+        sheetUrl: document.getElementById("gsSheetUrl").value.trim(),
+        webhookUrl: document.getElementById("gsWebhookUrl").value.trim(),
+        autoSave: document.getElementById("gsAutoSaveToggle").checked
+      };
+      saveState(false); updateSheetSyncBadge(); showToast("Google Sheets settings saved.");
+    }
+    function scheduleGoogleSheetAutoSave() {
+      const cfg = state.googleSheets || {};
+      if (!cfg.autoSave || !cfg.webhookUrl) return;
+      clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(() => pushToGoogleSheet(true), 1200);
+    }
+    async function pushToGoogleSheet(silent = false) {
+      const url = (state.googleSheets && state.googleSheets.webhookUrl || "").trim();
+      if (!url) { if (!silent) showToast("Enter Apps Script Web App URL first.", "error"); return; }
+      try {
+        await fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "sync", classes: state.classes, fullState: state, updatedAt: new Date().toISOString() }) });
+        state.googleSheets.lastSavedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        saveState(false); updateSheetSyncBadge();
+        if (!silent) showToast("Synced to Google Sheets!");
+      } catch (e) { if (!silent) showToast("Sync failed: " + e.message, "error"); }
+    }
+    async function pullFromGoogleSheet() {
+      const url = (state.googleSheets && state.googleSheets.webhookUrl || "").trim();
+      if (!url) { showToast("Enter Apps Script Web App URL first.", "error"); return; }
+      try {
+        const res = await fetch(`${url}?sheetUrl=${encodeURIComponent(state.googleSheets.sheetUrl || "")}`);
+        const json = await res.json();
+        showToast(json && json.ok ? "Pulled latest data from Sheet." : "Sheet returned empty.", json && json.ok ? "success" : "info");
+      } catch (e) { showToast("Pull failed: " + e.message, "error"); }
+    }
+
+    function openAddClassModal() {
+      document.getElementById("addClassError").classList.add("hidden");
+      document.getElementById("newClassNameInput").value = "";
+      document.getElementById("addClassModal").classList.remove("hidden");
+      document.getElementById("addClassModal").classList.add("flex");
+    }
+    function confirmAddClass() {
+      const name = document.getElementById("newClassNameInput").value.trim();
+      if (!name) { document.getElementById("addClassError").textContent = "Class name required."; document.getElementById("addClassError").classList.remove("hidden"); return; }
+      if (state.classes.some((c) => c.toLowerCase() === name.toLowerCase())) { document.getElementById("addClassError").textContent = "Class already exists."; document.getElementById("addClassError").classList.remove("hidden"); return; }
+      state.classes.push(name);
+      state.studentsByClass[name] = [];
+      state.rosterByClass[name] = { teacher: `${name} Teacher`, locked: false };
+      state.classAccounts[name] = { loginId: document.getElementById("newClassLoginInput").value.trim().toUpperCase() || makeDefaultLoginId(name), password: document.getElementById("newClassPassInput").value.trim() || makeDefaultPassword(name), className: name };
+      saveState(); closeModal("addClassModal"); renderRoleAccountSelector(); renderClassSelectors(); renderAll(); showToast(`Added class ${name}`);
+    }
+    function openRenameClassModal(oldCls) {
+      renamingClassOldName = oldCls;
+      document.getElementById("renameClassTitle").textContent = `Rename ${oldCls}`;
+      document.getElementById("renameClassInput").value = oldCls;
+      document.getElementById("renameClassLoginInput").value = (state.classAccounts[oldCls] || {}).loginId || makeDefaultLoginId(oldCls);
+      document.getElementById("renameClassModal").classList.remove("hidden");
+      document.getElementById("renameClassModal").classList.add("flex");
+    }
+    function confirmRenameClass() {
+      const oldCls = renamingClassOldName;
+      const newCls = document.getElementById("renameClassInput").value.trim();
+      const newLogin = document.getElementById("renameClassLoginInput").value.trim().toUpperCase();
+      if (!oldCls || !newCls || !newLogin) return;
+      state.classes = state.classes.map((c) => c === oldCls ? newCls : c);
+      state.studentsByClass[newCls] = state.studentsByClass[oldCls] || [];
+      if (newCls !== oldCls) delete state.studentsByClass[oldCls];
+      state.classAccounts[newCls] = { loginId: newLogin, password: (state.classAccounts[oldCls] || {}).password || makeDefaultPassword(newCls), className: newCls };
+      if (newCls !== oldCls) delete state.classAccounts[oldCls];
+      if (activeClass === oldCls) activeClass = newCls;
+      saveState(); closeModal("renameClassModal"); renderRoleAccountSelector(); renderClassSelectors(); renderAll(); showToast(`Renamed to ${newCls}`);
+    }
+    function removeClass(cls) {
+      if (state.classes.length <= 1) return;
+      state.classes = state.classes.filter((c) => c !== cls);
+      delete state.studentsByClass[cls];
+      if (activeClass === cls) activeClass = state.classes[0];
+      saveState(); renderRoleAccountSelector(); renderClassSelectors(); renderAll(); showToast(`Removed ${cls}`, "info");
+    }
+    function saveRosterEdit() {
+      if (!editingRosterClass) return;
+      if (!state.rosterByClass[editingRosterClass]) state.rosterByClass[editingRosterClass] = {};
+      state.rosterByClass[editingRosterClass].teacher = document.getElementById("editRosterTeacher").value.trim();
+      saveState(); closeModal("rosterEditModal"); renderPeriods(); showToast("Teacher updated.");
+    }
+
+    function openStudentDetails(studentId, ownerClass) {
+      const st = (state.studentsByClass[ownerClass] || []).find((x) => x.id === studentId);
+      if (!st) return;
+      selectedStudentId = studentId; selectedStudentClass = ownerClass;
+      const t = getStudentTotals(st);
+      document.getElementById("detailStudentName").textContent = `#${st.roll} ${st.name} (${ownerClass})`;
+      document.getElementById("detailStudentMeta").textContent = `Grand Total: ${t.obtained}/${t.max} • Fee: ₹${st.feePaid || 0}/₹${st.feeTotal || 0} Paid`;
+      document.getElementById("detailSrNo").value = st.srNo || st.roll || "";
+      document.getElementById("detailRoll").value = st.roll || "";
+      document.getElementById("detailClass").value = ownerClass;
+      document.getElementById("detailNameInput").value = st.name || "";
+      document.getElementById("detailParentName").value = st.parentName || "";
+      document.getElementById("detailSurname").value = st.surname || "";
+      document.getElementById("detailMobile").value = st.mobile || "";
+      document.getElementById("detailWhatsapp").value = st.whatsapp || st.mobile || "";
+      document.getElementById("detailNotes").value = st.notes || "";
+      const hist = Object.entries(state.attendance).filter(([k, e]) => k.startsWith(`${ownerClass}__`) && e.marks && e.marks[st.id])
+        .map(([k, e]) => `${k.split("__")[1]}: ${e.marks[st.id] === "P" ? "Present" : "Absent"}`).sort();
+      document.getElementById("detailHistory").textContent = hist.length ? hist.join(" • ") : "No past attendance recorded.";
+      document.getElementById("studentDetailModal").classList.remove("hidden");
+      document.getElementById("studentDetailModal").classList.add("flex");
+    }
+
+    function saveStudentDetails() {
+      const st = (state.studentsByClass[selectedStudentClass] || []).find((x) => x.id === selectedStudentId);
+      if (!st) return;
+      st.srNo = document.getElementById("detailSrNo").value.trim();
+      st.roll = document.getElementById("detailRoll").value.trim();
+      st.name = document.getElementById("detailNameInput").value.trim();
+      st.parentName = document.getElementById("detailParentName").value.trim();
+      st.surname = document.getElementById("detailSurname").value.trim();
+      st.mobile = document.getElementById("detailMobile").value.trim();
+      st.whatsapp = document.getElementById("detailWhatsapp").value.trim();
+      st.parent = `${st.parentName} ${st.surname} • ${st.whatsapp}`;
+      st.notes = document.getElementById("detailNotes").value.trim();
+      saveState(); closeModal("studentDetailModal"); renderAll(); showToast("Student details updated.");
+    }
+
+    function openAddStudentModal() {
+      document.getElementById("addStudentError").classList.add("hidden");
+      const sel = document.getElementById("newClass");
+      sel.innerHTML = state.classes.map((c) => `<option value="${escHtml(c)}" ${c === activeClass ? "selected" : ""}>${escHtml(c)}</option>`).join("");
+      document.getElementById("addStudentModal").classList.remove("hidden");
+      document.getElementById("addStudentModal").classList.add("flex");
+    }
+    function addStudent() {
+      const cls = document.getElementById("newClass").value;
+      const name = document.getElementById("newName").value.trim();
+      const roll = document.getElementById("newRoll").value.trim();
+      const parentName = document.getElementById("newParentName").value.trim();
+      const surname = document.getElementById("newSurname").value.trim();
+      const mobile = document.getElementById("newMobile").value.trim();
+      const whatsapp = document.getElementById("newWhatsapp").value.trim();
+      if (!name || !roll || !parentName || !mobile) {
+        const err = document.getElementById("addStudentError");
+        err.textContent = "Please fill Roll, Student Name, Parent Name, and Mobile."; err.classList.remove("hidden"); return;
+      }
+      if (!state.studentsByClass[cls]) state.studentsByClass[cls] = [];
+      state.studentsByClass[cls].push({
+        id: `${cls.toLowerCase()}_${Date.now()}`, srNo: document.getElementById("newSrNo").value.trim() || roll,
+        roll, name, parentName, surname, mobile, whatsapp: whatsapp || mobile,
+        parent: `${parentName} ${surname} • ${whatsapp || mobile}`, scores: {}, feeTotal: 1500, feePaid: 0, notes: ""
+      });
+      saveState(); closeModal("addStudentModal"); renderAll(); showToast(`Added ${name} to ${cls}`);
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) { el.classList.add("hidden"); el.classList.remove("flex"); }
+    }
+
+    function exportClassCSV() {
+      const students = getStudentsForView(activeClass);
+      const dateKey = getDateKey();
+      const header = ["Roll No", "Class", "Student", "Parent", "Mobile", `Attendance (${dateKey})`, "Grand Total", "Fee Total", "Fee Paid"];
+      const rows = [header, ...students.map((st) => {
+        const t = getStudentTotals(st);
+        const att = getMarksForSession(st._className)[st.id] || "Unmarked";
+        return [st.roll, st._className, st.name, st.parentName || "", st.mobile || "", att, `${t.obtained}/${t.max}`, st.feeTotal || 0, st.feePaid || 0];
+      })];
+      const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = `MY_JAINISM_${activeClass}_${dateKey}.csv`;
+      a.click();
+      showToast("CSV exported!");
+    }
+
+    function renderAll() {
+      updateSheetSyncBadge();
+      renderLockUI();
+      if (activeTab === "attendance") renderAttendance();
+      else if (activeTab === "grading") renderGrading();
+      else if (activeTab === "whatsapp") renderWhatsAppHub();
+      else if (activeTab === "awards") renderAwards();
+      else if (activeTab === "periods") renderPeriods();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("sundayDate").value = new Date().toISOString().split("T")[0];
+      renderRoleAccountSelector();
+      applyRoleVisibility();
+      renderClassSelectors();
+      switchTab("attendance");
+    });
+  </script>
+</body>
+</html>
